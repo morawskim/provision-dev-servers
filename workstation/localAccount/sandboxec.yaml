@@ -1,0 +1,5 @@
+- name: Install sandboxec
+  ansible.builtin.get_url:
+    url: "{{ sandboxec.download_url }}"
+    dest: "{{ sandboxec.bin_file_path }}"
+    mode: "0750"

@@ -13,7 +13,11 @@
     mysqldumpsplitter:
       download_url: "https://raw.githubusercontent.com/kedarvj/mysqldumpsplitter/6abb69cf85cf19dc1ec45c2d0106fa16d495c0e7/mysqldumpsplitter.sh"
       bin_file_path: "{{ ansible_env.HOME }}/.local/bin/mysqldumpsplitter.sh"
+    sandboxec:
+      download_url: https://github.com/sandboxec/sandboxec/releases/download/v0.3.0/sandboxec_v0.3.0-linux_x86_64
+      bin_file_path: "{{ ansible_env.HOME }}/.local/bin/sandboxec"
   tasks:
     - import_tasks: junie.yaml
     - import_tasks: mcp.yaml
     - import_tasks: mysqldumpsplitter.yaml
+    - import_tasks: sandboxec.yaml
