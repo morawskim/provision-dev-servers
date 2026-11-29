@@ -1,0 +1,5 @@
+- name: Install knative func
+  ansible.builtin.get_url:
+    url: "{{ knative_func.download_url }}"
+    dest: "{{ knative_func.bin_file_path }}"
+    mode: "0750"

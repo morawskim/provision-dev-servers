@@ -16,8 +16,12 @@
     sandboxec:
       download_url: https://github.com/sandboxec/sandboxec/releases/download/v0.3.0/sandboxec_v0.3.0-linux_x86_64
       bin_file_path: "{{ ansible_env.HOME }}/.local/bin/sandboxec"
+    knative_func:
+      download_url: https://github.com/knative/func/releases/download/knative-v1.24.0/func_linux_amd64
+      bin_file_path: "{{ ansible_env.HOME }}/.local/bin/func"
   tasks:
     - import_tasks: junie.yaml
     - import_tasks: mcp.yaml
     - import_tasks: mysqldumpsplitter.yaml
     - import_tasks: sandboxec.yaml
+    - import_tasks: knative.yaml
