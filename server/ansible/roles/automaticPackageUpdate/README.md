@@ -19,6 +19,7 @@ The following variables are defined in `vars/main.yml`:
 | `notification_url` | `'this is secret value'` | The shoutrrr notification URL used by gosmtp to relay emails (e.g., telegram, slack, etc.). |
 | `msmtp_package_map` | (OS mapping) | Dictionary mapping OS families to `msmtp` package names. |
 | `gosmtp_package_url` | (OS mapping) | Dictionary mapping OS families to `gosmtp` package download URLs. |
+| `gosmtp_args` | `""` | Value of `ARGS` in `/etc/default/gosmtp` (Debian) or `/etc/sysconfig/gosmtp` (RedHat). |
 | `additional_repository_origins` | `[]` | (Debian only) List of additional repository origins to allow in `unattended-upgrades`. |
 
 Example Playbook
@@ -32,6 +33,7 @@ Example Playbook
     - name: automaticPackageUpdate
       vars:
         notification_url: "telegram://BBBBBBBB:AAAA@telegram?chats=-XXXXXXXX&preview=No"
+        gosmtp_args: "--metrics-addr :9025"
 
 ```
 

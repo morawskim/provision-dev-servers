@@ -50,6 +50,28 @@
     disable_gpg_check: true
   notify: Reload and restart gosmtp
   when: ansible_os_family == 'RedHat'
+- name: Set GOSMTP_ARGS in /etc/default/gosmtp
+  ansible.builtin.lineinfile:
+    path: /etc/default/gosmtp
+    regexp: '^ARGS='
+    line: 'ARGS="{{ gosmtp_args }}"'
+    create: true
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload and restart gosmtp
+  when: ansible_os_family == "Debian"
+- name: Set GOSMTP_ARGS in /etc/sysconfig/gosmtp
+  ansible.builtin.lineinfile:
+    path: /etc/sysconfig/gosmtp
+    regexp: '^ARGS='
+    line: 'ARGS="{{ gosmtp_args }}"'
+    create: true
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload and restart gosmtp
+  when: ansible_os_family == "RedHat"
 - name: Create systemd override directory
   ansible.builtin.file:
     path: /etc/systemd/system/gosmtp.service.d
