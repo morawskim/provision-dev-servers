@@ -21,6 +21,7 @@ locals {
     donetick: "noip.morawskim.pl.",
     office: "noip.morawskim.pl.",
     httpbin: "noip.morawskim.pl.",
+    hookdump: "noip.morawskim.pl.",
   }
   ovh_ipv4 = "94.23.89.116"
   ovh_ipv6 = "2001:41d0:301:5::100"
