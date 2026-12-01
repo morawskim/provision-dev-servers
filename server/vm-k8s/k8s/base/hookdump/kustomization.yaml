@@ -1,0 +1,6 @@
+resources:
+- configmap.yml
+- deployment.yml
+- ingress.yml
+- pvc.yml
+- service.yml

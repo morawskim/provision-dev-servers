@@ -55,6 +55,7 @@ resources:
 - ../../base/donetick
 - ../../base/euro-office
 - ../../base/httpbin
+- ../../base/hookdump
 
 configMapGenerator:
 - literals:
@@ -153,6 +154,13 @@ patches:
   target:
     kind: IngressRoute
     name: freshrss
+- patch: |-
+    - op: replace
+      path: /spec/routes/0/match
+      value: Host(`hookdump.morawskim.pl`)
+  target:
+    kind: IngressRoute
+    name: hookdump
 
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
