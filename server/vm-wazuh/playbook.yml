@@ -95,4 +95,3 @@
     - name: Install wazuh
       command: /root/wazuh-install.sh --all-in-one
       when: not wazuh_dir.stat.exists
-    - import_tasks: ../common/fluent-bit.yml
