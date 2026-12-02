@@ -21,6 +21,7 @@
           - "packages.gitlab.com/runner/gitlab-runner:${distro_codename}"
           - ". ${distro_codename}:${distro_codename}" # Fluent Bit
         automatic_reboot: true
+        gosmtp_args: "--metrics-addr :9025"
     - name: node_exporter
       vars:
         node_exporter_args:
