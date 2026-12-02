@@ -1,0 +1,54 @@
+---
+- name: Install epel-release
+  ansible.builtin.package:
+    state: present
+    name: "epel-release"
+- name: Install msmtp
+  ansible.builtin.package:
+    state: present
+    name: "{{ msmtp_package_map[ansible_os_family] }}"
+- name: Install gosmtp
+  ansible.builtin.dnf:
+    name: "{{ gosmtp_package_url[ansible_os_family] }}"
+    state: present
+    disable_gpg_check: true
+  notify: Reload and restart gosmtp
+- name: Set GOSMTP_ARGS in /etc/sysconfig/gosmtp
+  ansible.builtin.lineinfile:
+    path: /etc/sysconfig/gosmtp
+    regexp: '^ARGS='
+    line: 'ARGS="{{ gosmtp_args }}"'
+    create: true
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload and restart gosmtp
+
+- name: Install dnf-automatic
+  ansible.builtin.package:
+    name: dnf-automatic
+    state: present
+- name: dnf-automatic - looking for all available updates
+  community.general.ini_file:
+    path: /etc/dnf/automatic.conf
+    section: commands
+    option: upgrade_type
+    value: "default"
+- name: dnf-automatic - set emit_via to email
+  community.general.ini_file:
+    path: /etc/dnf/automatic.conf
+    section: emitters
+    option: emit_via
+    value: "email"
+- name: Enable automatic updates
+  community.general.ini_file:
+    path: /etc/dnf/automatic.conf
+    section: email
+    option: email_to
+    value: "root@example.com"
+- name: Enable and start dnf-automatic-install.timer
+  ansible.builtin.systemd:
+    name: dnf-automatic-install.timer
+    enabled: true
+    state: started
+    daemon_reload: true

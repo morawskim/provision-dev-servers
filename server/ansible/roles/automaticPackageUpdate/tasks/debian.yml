@@ -1,0 +1,48 @@
+---
+- name: Install msmtp
+  ansible.builtin.package:
+    state: present
+    name: "{{ msmtp_package_map[ansible_os_family] }}"
+- name: Install gosmtp
+  ansible.builtin.apt:
+    deb: "{{ gosmtp_package_url[ansible_os_family] }}"
+    state: present
+  notify: Reload and restart gosmtp
+- name: Set GOSMTP_ARGS in /etc/default/gosmtp
+  ansible.builtin.lineinfile:
+    path: /etc/default/gosmtp
+    regexp: '^ARGS='
+    line: 'ARGS="{{ gosmtp_args }}"'
+    create: true
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload and restart gosmtp
+- name: Configure unattended-upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/99-unattended-upgrades
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      {% if automatic_reboot %}
+      Unattended-Upgrade::Automatic-Reboot "true";
+      {% endif %}
+      Unattended-Upgrade::Mail "user@example.com";
+      Unattended-Upgrade::MailReport "on-change";
+      Unattended-Upgrade::Allowed-Origins {
+        "${distro_id}:${distro_codename}";
+        "${distro_id}:${distro_codename}-security";
+        // Extended Security Maintenance; doesn't necessarily exist for
+        // every release and this system may not have it installed, but if
+        // available, the policy for updates is such that unattended-upgrades
+        // should also install from here by default.
+        "${distro_id}ESMApps:${distro_codename}-apps-security";
+        "${distro_id}ESM:${distro_codename}-infra-security";
+        "${distro_id}:${distro_codename}-updates";
+        //"${distro_id}:${distro_codename}-proposed";
+        //"${distro_id}:${distro_codename}-backports";
+      {% for repo in additional_repository_origins %}
+        "{{ repo }}";
+      {% endfor %}
+      };
