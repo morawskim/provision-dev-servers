@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kimai
+  labels:
+    app: kimai
+spec:
+  ports:
+  - port: 80
+    name: http
+    targetPort: 8001
+  selector:
+    app: kimai
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kimai-mysql
+  labels:
+    app: kimai-mysql
+spec:
+  ports:
+  - port: 3306
+    name: mysql
+  clusterIP: None
+  selector:
+    app: kimai-mysql

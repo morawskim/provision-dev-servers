@@ -1,0 +1,127 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: kimai
+  name: kimai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kimai
+  template:
+    metadata:
+      labels:
+        app: kimai
+    spec:
+      volumes:
+        - name: kimai-data
+          persistentVolumeClaim:
+            claimName: kimai-data
+        - name: kimai-plugins
+          persistentVolumeClaim:
+            claimName: kimai-plugins
+      containers:
+      - image: kimai/kimai2:2.74.0
+        name: kimai
+        ports:
+        - containerPort: 8001
+          name: http
+        env:
+        - name: TZ
+          value: Europe/Warsaw
+        - name: TRUSTED_HOSTS
+          value: '^(kimai\.10\.0\.2\.15\.nip\.io|localhost|127\.0\.0\.1|kimai\.morawskim\.pl)$'
+        envFrom:
+        - secretRef:
+            name: kimai
+        volumeMounts:
+          - name: kimai-data
+            mountPath: /opt/kimai/var/data
+          - name: kimai-plugins
+            mountPath: /opt/kimai/var/plugins
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 60
+          periodSeconds: 20
+        resources:
+          requests:
+            memory: 150M
+          limits:
+            memory: 240M
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kimai-mysql
+spec:
+  selector:
+    matchLabels:
+      app: kimai-mysql
+  serviceName: "kimai-mysql"
+  replicas: 1
+  minReadySeconds: 10
+  template:
+    metadata:
+      labels:
+        app: kimai-mysql
+    spec:
+      terminationGracePeriodSeconds: 10
+      containers:
+      - name: mysql
+        image: mysql:8.4
+        args:
+          - --innodb-buffer-pool-size=32M
+          - --innodb-buffer-pool-chunk-size=32M
+          - --key-buffer-size=1M
+          - --performance-schema=OFF
+          - --max-connections=15
+          - --binlog-expire-logs-seconds=43200
+        ports:
+        - containerPort: 3306
+          name: mysql
+        volumeMounts:
+        - name: mysql
+          mountPath: /var/lib/mysql
+        resources:
+          requests:
+            memory: 320M
+          limits:
+            memory: 320M
+        env:
+        - name: TZ
+          value: Europe/Warsaw
+        envFrom:
+        - secretRef:
+            name: kimai-mysql
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "mysqladmin ping -h 127.0.0.1 -uroot -p$MYSQL_ROOT_PASSWORD"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "mysql -h 127.0.0.1 -uroot -p$MYSQL_ROOT_PASSWORD -e 'SELECT 1;'"
+          initialDelaySeconds: 10
+          periodSeconds: 5
+  volumeClaimTemplates:
+  - metadata:
+      name: mysql
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "microk8s-hostpath"
+      resources:
+        requests:
+          storage: 2Gi

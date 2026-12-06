@@ -1,0 +1,26 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kimai
+  namespace: prod
+data:
+  APP_SECRET: {{KIMAI_APP_SECRET | b64encode}}
+  ADMINMAIL: {{KIMAI_ADMIN_EMAIL | b64encode}}
+  ADMINPASS: {{KIMAI_ADMIN_PASSWORD | b64encode}}
+  DATABASE_URL: {{('mysql://' ~ (KIMAI_DB_USER | urlencode | replace('/', '%2F')) ~ ':' ~ (KIMAI_DB_PASS | urlencode | replace('/', '%2F')) ~ '@kimai-mysql:3306/' ~ KIMAI_DB_NAME ~ '?charset=utf8mb4&serverVersion=8.4.0') | b64encode}}
+  MAILER_FROM: {{KIMAI_MAILER_FROM | b64encode}}
+  MAILER_URL: {{('smtp://' ~ (KIMAI_SMTP_USER | urlencode | replace('/', '%2F')) ~ ':' ~ (KIMAI_SMTP_PASSWORD | urlencode | replace('/', '%2F')) ~ '@' ~ KIMAI_SMTP_HOST ~ ':' ~ KIMAI_SMTP_PORT) | b64encode}}
+type: Opaque
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kimai-mysql
+  namespace: prod
+data:
+  MYSQL_DATABASE: {{KIMAI_DB_NAME | b64encode}}
+  MYSQL_PASSWORD: {{KIMAI_DB_PASS | b64encode}}
+  MYSQL_ROOT_PASSWORD: {{KIMAI_MYSQL_ROOT_PASSWORD | b64encode}}
+  MYSQL_USER: {{KIMAI_DB_USER | b64encode}}
+type: Opaque

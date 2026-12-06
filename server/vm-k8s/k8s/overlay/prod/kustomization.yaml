@@ -32,6 +32,7 @@ resources:
 - euro-office/sealedSecret.yml
 - euro-office/ingress.yml
 - httpbin/ingress.yml
+- kimai/sealedSecret.yml
 - ../../base/noip
 - ../../base/ots
 - ../../base/jsonplaceholder
@@ -56,6 +57,7 @@ resources:
 - ../../base/euro-office
 - ../../base/httpbin
 - ../../base/hookdump
+- ../../base/kimai
 
 configMapGenerator:
 - literals:
@@ -161,6 +163,13 @@ patches:
   target:
     kind: IngressRoute
     name: hookdump
+- patch: |-
+    - op: replace
+      path: /spec/routes/0/match
+      value: Host(`kimai.morawskim.pl`)
+  target:
+    kind: IngressRoute
+    name: kimai
 
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
