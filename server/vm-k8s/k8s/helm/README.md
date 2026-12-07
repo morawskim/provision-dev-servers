@@ -78,6 +78,16 @@ To upgrade replace install with upgrade command.
 
 To show chart configuration `helm show values -n knative-operator knative-operator/knative-operator`
 
+## n8n
+
+Go to directory `cd ./charts` and run download chart `helm pull oci://ghcr.io/n8n-io/n8n-helm-chart/n8n --untar`
+
+Return to parent directory (where is stored this README) and install n8n `helm install -n n8n n8n ./charts/n8n -f n8n-values.yml`
+
+To upgrade replace install with upgrade command.
+
+To show chart configuration `helm show values -n n8s ./charts/n8n`
+
 ## Troubleshooting
 
 ### Dump K8s resources
