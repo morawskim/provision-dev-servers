@@ -22,3 +22,16 @@ persistence:
 #     --from-literal=N8N_RUNNERS_AUTH_TOKEN=$(openssl rand -base64 32)
 secretRefs:
   existingSecret: "n8n-secrets"
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.tls.certresolver: myresolver
+  hosts:
+    - host: n8n.morawskim.pl
+      paths:
+        - path: /
+          pathType: Prefix
