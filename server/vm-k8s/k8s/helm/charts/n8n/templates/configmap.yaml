@@ -1,0 +1,10 @@
+{{- $components := concat (list "shared") (include "n8n.envComponents" . | fromJsonArray) }}
+{{- if .Values.taskRunners.enabled }}
+{{- $components = append $components "taskRunner" }}
+{{- end }}
+{{- range $i, $c := $components }}
+{{- if $i }}
+---
+{{- end }}
+{{ include "n8n.envConfigMap" (dict "root" $ "component" $c) }}
+{{- end }}
