@@ -23,6 +23,7 @@ locals {
     httpbin: "noip.morawskim.pl.",
     hookdump: "noip.morawskim.pl.",
     kimai: "noip.morawskim.pl.",
+    n8n: "noip.morawskim.pl.",
   }
   ovh_ipv4 = "94.23.89.116"
   ovh_ipv6 = "2001:41d0:301:5::100"
