@@ -1,0 +1,5 @@
+- name: Install claude
+  ansible.builtin.get_url:
+    url: "{{ claude.download_url }}"
+    dest: "{{ claude.bin_file_path }}"
+    mode: "0750"
