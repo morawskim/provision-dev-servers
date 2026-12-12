@@ -1,0 +1,14 @@
+- name: Download agento11y
+  ansible.builtin.get_url:
+    url: "{{ agento11y.download_url }}"
+    dest: "/tmp/agento11y.tar.gz"
+- name: Extract agento11y
+  ansible.builtin.unarchive:
+    src: "/tmp/agento11y.tar.gz"
+    dest: "{{ agento11y.bin_directory }}"
+    include:
+      - agento11y
+- name: Ensure agento11y is executable
+  ansible.builtin.file:
+    path: "{{ agento11y.bin_directory }}/agento11y"
+    mode: "0755"
