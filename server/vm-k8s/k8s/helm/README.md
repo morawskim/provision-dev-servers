@@ -78,6 +78,21 @@ To upgrade replace install with upgrade command.
 
 To show chart configuration `helm show values -n knative-operator knative-operator/knative-operator`
 
+### Calling a deployed function
+
+Every Knative Service (ksvc) gets a URL built from the domain template `{{.Name}}.{{.Namespace}}.{{.Domain}}`:
+
+* `Name` - the name of the Knative Service (`metadata.name`),
+* `Namespace` - the namespace of the Knative Service (the overlay places everything in `knative-serving`),
+* `Domain` - `morawskim.pl` (set in `config.domain` in `knative-serving.yml`).
+
+Example - the `hello` function (`../overlay/knative/knative-helloworld-service.yml`):
+
+```bash
+kubectl -n knative-serving get ksvc hello
+curl https://hello.knative-serving.morawskim.pl
+```
+
 ## n8n
 
 Go to directory `cd ./charts` and run download chart `helm pull oci://ghcr.io/n8n-io/n8n-helm-chart/n8n --untar`
