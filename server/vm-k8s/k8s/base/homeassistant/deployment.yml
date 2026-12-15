@@ -23,7 +23,7 @@ spec:
           persistentVolumeClaim:
             claimName: homeassistant
       containers:
-      - image: homeassistant/home-assistant:2026.1
+      - image: homeassistant/home-assistant:2026.12
         name: homeassistant
         imagePullPolicy: Always
         securityContext:
@@ -35,7 +35,7 @@ spec:
             mountPath: /config
         resources:
           limits:
-            cpu: 1500m
+            cpu: 1000m
             memory: 650Mi
           requests:
             cpu: 100m
