@@ -1001,6 +1001,13 @@ data:
             labels:
               pod: webhook-XXX
               namespace: knative-serving
+      - job_name: gosmtp
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - "gitlab.pck.internal:9025"
+              - "k8s.pck.internal:9025"
+              - "wazuh.pck.internal:9025"
 
       - job_name: openai-exporter
         metrics_path: /metrics
