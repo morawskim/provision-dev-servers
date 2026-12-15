@@ -668,7 +668,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: Host SystemD service crashed (instance {{ $labels.instance }})
+              summary: Host SystemD service {{ $labels.name }} crashed (instance {{ $labels.instance }})
               description: SystemD service crashed\n  VALUE = {{ $value }}
 
           - alert: HostPhysicalComponentTooHot
