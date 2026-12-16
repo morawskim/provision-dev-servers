@@ -1,0 +1,21 @@
+---
+- hosts: all
+  become: true
+  vars:
+    ansible_home: /home/ubuntu
+    home_bin_directory: "{{ ansible_home }}/.local/bin"
+    claude:
+      download_url: https://downloads.claude.ai/claude-code-releases/2.1.334/linux-x64/claude
+      bin_file_path: "{{ home_bin_directory }}/claude"
+    bitbucket:
+      cr_script_path: "{{ home_bin_directory }}/bitbucket-cr.sh"
+  tasks:
+    - import_tasks: tasks/packages.yml
+    - name: Create bin directory
+      become: false
+      ansible.builtin.file:
+        path: "{{ home_bin_directory }}"
+        state: directory
+        mode: "0755"
+    - import_tasks: tasks/claude.yml
+    - import_tasks: tasks/cr.yml

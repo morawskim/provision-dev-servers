@@ -1,0 +1,10 @@
+- name: Install base packages
+  ansible.builtin.package:
+    name:
+      - vim
+      - tmux
+      - curl
+      - unzip
+      - less
+      - jq
+    state: present

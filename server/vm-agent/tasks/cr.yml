@@ -1,0 +1,121 @@
+- name: Create bitbucket-cr.sh script
+  become: false
+  ansible.builtin.copy:
+    dest: "{{ bitbucket.cr_script_path }}"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      IFS=$'\n\t'
+
+      usage() {
+        cat <<USAGE
+      Użycie: $(basename "$0") <URL_PR> <BRANCH> [BRANCH_TARGET] [BASE_WORKSPACE_DIR]
+
+      Przeprowadza code review pull requesta z Bitbucket przy pomocy Claude
+      i dodaje komentarze (jako pending) do PR.
+
+      Argumenty:
+        URL_PR              URL pull requesta, np. https://bitbucket.org/<workspace>/<repo>/pull-requests/<id>
+        BRANCH              nazwa brancha z PR (bez prefiksu origin/)
+        BRANCH_TARGET       branch docelowy (domyślnie: origin/main)
+        BASE_WORKSPACE_DIR  katalog na sklonowane repozytoria (domyślnie: repositories)
+
+      Zmienne środowiskowe:
+        BITBUCKET_TOKEN           (wymagana) token dostępu do Bitbucket
+
+      Opcje:
+        -h, --help          wyświetla tę pomoc
+      USAGE
+      }
+
+      if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+        usage
+        exit 0
+      fi
+
+      if [[ -z "${1:-}" || -z "${2:-}" ]]; then
+        echo "Błąd: brak wymaganych argumentów." >&2
+        echo >&2
+        usage >&2
+        exit 1
+      fi
+
+      if [[ -z "${BITBUCKET_TOKEN:-}" ]]; then
+        echo "Błąd: zmienna środowiskowa BITBUCKET_TOKEN nie jest ustawiona." >&2
+        echo >&2
+        usage >&2
+        exit 1
+      fi
+
+      URL=$1
+      BRANCH=origin/$2
+      BRANCH_TARGET="${3:-origin/main}"
+      BASE_WORKSPACE_DIR="${4:-repositories}"
+
+      if [[ "$URL" =~ bitbucket\.org/([^/]+)/([^/]+)/pull-requests/([0-9]+) ]]; then
+        WORKSPACE="${BASH_REMATCH[1]}"
+        REPO="${BASH_REMATCH[2]}"
+        PR="${BASH_REMATCH[3]}"
+      else
+        echo "Wrong URL for pull request: $URL" >&2
+        exit 1
+      fi
+      
+      DIR="$BASE_WORKSPACE_DIR/$WORKSPACE/$REPO"
+      CR_COMMENTS_JSON_FILE=$DIR/cr.json
+
+      echo "WORKSPACE=$WORKSPACE"
+      echo "REPO=$REPO"
+      echo "PR=$PR"
+      echo "DIR=$DIR"
+      mkdir -p "$DIR"
+
+      if [ -d "$DIR/.git" ]; then
+        git -C "$DIR" pull
+      else
+        git clone "https://x-token-auth:${BITBUCKET_TOKEN}@bitbucket.org/${WORKSPACE}/${REPO}.git" "$DIR"
+      fi
+
+      pushd "$DIR" >/dev/null
+      rm -f cr.json
+      claude -p "$(cat <<EOF
+      Przeprowadź code review zmian między branchem ${BRANCH} a ${BRANCH_TARGET}.
+      Zmiany pobierz poleceniem: git diff ${BRANCH_TARGET}...${BRANCH}
+      Jeśli coś zwróci twoją uwagę, to możesz przeanalizować kod z całego repozytorium.
+      Nie ograniczaj się tylko do diffu.
+
+      Wynik zapisz w pliku cr.json w katalogu głównym repozytorium.
+      Plik musi zawierać wyłącznie poprawną tablicę JSON, w której każdy element to obiekt:
+      - comment: treść komentarza z code review
+      - file: ścieżka do pliku względem katalogu głównego repozytorium
+      - line: numer linii, której dotyczy komentarz, w wersji pliku z brancha ${BRANCH}
+
+      Komentuj tylko linie, które zostały zmienione w tym diffie.
+
+      Jeśli plik został usunięty i masz do niego uwagi, dodaj klucz "action" z wartością "deleted".
+      W takim przypadku "line" to numer linii w wersji pliku z brancha ${BRANCH_TARGET}.
+
+      Jeśli nie masz żadnych uwag, zapisz pustą tablicę [].
+      EOF
+      )" --allowedTools "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Read" "Grep" "Glob" "Write" --output-format stream-json --verbose \
+      | jq -r --unbuffered '
+          if .type == "assistant" then
+            .message.content[]
+            | if .type == "text" then "💬 \(.text)"
+              elif .type == "tool_use" then "🔧 \(.name): \(.input | tostring | .[0:200])"
+              else empty end
+          elif .type == "result" then
+            "✅ Koniec (\(.subtype)), czas: \(.duration_ms / 1000)s, koszt: $\(.total_cost_usd)"
+          else empty end'
+      popd >/dev/null
+
+      jq -c '.[] | {content: {raw: .comment}, pending: true, inline: ({path: .file} + if .action == "deleted" then {from: .line} else {to: .line} end)}' "$CR_COMMENTS_JSON_FILE" |
+      while read -r payload; do
+        curl -s -X POST \
+          -H "Authorization: Bearer $BITBUCKET_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d "$payload" \
+          "https://api.bitbucket.org/2.0/repositories/$WORKSPACE/$REPO/pullrequests/$PR/comments"
+      done
+      cat "$CR_COMMENTS_JSON_FILE"
+    mode: "0700"
