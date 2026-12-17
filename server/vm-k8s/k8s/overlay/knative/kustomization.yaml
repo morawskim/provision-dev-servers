@@ -4,5 +4,6 @@ resources:
 - ./knative-serving.yml
 - ./knative-helloworld-service.yml
 - ./traefik-ingress-route.yml
+- ./bitbucket-cr-trigger
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

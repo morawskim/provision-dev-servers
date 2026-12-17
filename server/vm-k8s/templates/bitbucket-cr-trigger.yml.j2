@@ -1,0 +1,10 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bitbucket-cr-trigger
+  namespace: knative-serving
+data:
+  BITBUCKET_WORKSPACE: {{ BITBUCKET_CR_PIPELINE.WORKSPACE | b64encode }}
+  BITBUCKET_JWT_AUDIENCE: {{ BITBUCKET_CR_PIPELINE.JWT_AUDIENCE | b64encode }}
+type: Opaque
