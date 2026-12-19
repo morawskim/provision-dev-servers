@@ -58,3 +58,17 @@ module "vm-wazuh" {
     "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBMLzZA7DQH1lfdA8ZB4HiuD4SMes11rdotJIfR9Pjeq0qMdOVisIlLbV7kr4sOfTWNFcPzKQhtIB4MLFuDp6X+E= PIV AUTH pubkey"
   ]
 }
+
+module "vm-agent" {
+  source    = "../modules/vm"
+  name = "agent"
+  disk = 1024*1024*1024*20 # 20 GB
+  memory = 1024
+  vcpu   = 1
+  cpu_mode = "host-passthrough"
+  network_id = module.network.id
+  distribution = "ubuntu-24-lts"
+  ssh_keys = [
+    "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBMLzZA7DQH1lfdA8ZB4HiuD4SMes11rdotJIfR9Pjeq0qMdOVisIlLbV7kr4sOfTWNFcPzKQhtIB4MLFuDp6X+E= PIV AUTH pubkey"
+  ]
+}

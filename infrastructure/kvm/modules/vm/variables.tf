@@ -15,8 +15,8 @@ variable "distribution" {
   default = "ubuntu-20-lts"
 
   validation {
-    condition     = contains(["ubuntu-20-lts", "ubuntu-22-lts"], var.distribution)
-    error_message = "Allowed values for distribution are \"ubuntu-20-lts\" or \"ubuntu-22-lts\"."
+    condition     = contains(["ubuntu-20-lts", "ubuntu-22-lts", "ubuntu-24-lts"], var.distribution)
+    error_message = "Allowed values for distribution are \"ubuntu-20-lts\", \"ubuntu-22-lts\" or \"ubuntu-24-lts\"."
   }
 }
 
