@@ -16,6 +16,8 @@ spec:
           env:
             - name: LOG_LEVEL
               value: info
+            - name: SSH_PRIVATE_KEY_PATH
+              value: /run/ssh-key/SERVICE_SSH_PRIVATE_KEY
             - name: BITBUCKET_WORKSPACE
               valueFrom:
                 secretKeyRef:
@@ -26,3 +28,15 @@ spec:
                 secretKeyRef:
                   name: bitbucket-cr-trigger
                   key: BITBUCKET_JWT_AUDIENCE
+          volumeMounts:
+            - name: ssh-key
+              mountPath: /run/ssh-key
+              readOnly: true
+      volumes:
+        - name: ssh-key
+          secret:
+            secretName: bitbucket-cr-trigger
+            defaultMode: 0400
+            items:
+              - key: SERVICE_SSH_PRIVATE_KEY
+                path: SERVICE_SSH_PRIVATE_KEY

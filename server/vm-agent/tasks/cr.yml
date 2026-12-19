@@ -1,3 +1,43 @@
+- name: Create ssh-bitbucket-cr.sh script
+  become: false
+  ansible.builtin.copy:
+    dest: "{{ bitbucket.ssh_cr_wraper_script_path }}"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+    
+      echo "SSH_ORIGINAL_COMMAND: ${SSH_ORIGINAL_COMMAND:-}"
+      read -r -a args <<< "${SSH_ORIGINAL_COMMAND:-}"
+      
+      if [[ "${args[0]:-}" != "bitbucket-cr.sh" ]]; then
+        echo "Usage: ssh user@host bitbucket-cr.sh <param1> <param2> <param3>"
+        exit 1
+      fi
+      
+      {% raw %}
+      if [[ "${#args[@]}" -gt 4 ]]; then
+        echo "Error: Max 3 arguments are allowed."
+        exit 1
+      fi
+      {% endraw %}
+      
+      PARAM1="${args[1]:-}"
+      PARAM2="${args[2]:-}"
+      PARAM3="${args[3]:-}"
+      
+      echo "Param1: $PARAM1"
+      echo "Param2: $PARAM2"
+      echo "Param3: $PARAM3"
+      
+      # todo mmo temporary solution?, migrate to another account
+      source $HOME/.env
+      export BITBUCKET_TOKEN=$BITBUCKET_TOKEN
+      export PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
+      echo $PATH
+      echo $HOME
+      exec $HOME/.local/bin/bitbucket-cr.sh "$PARAM1" "$PARAM2" "$PARAM3"
+    mode: "0700"
+
 - name: Create bitbucket-cr.sh script
   become: false
   ansible.builtin.copy:
