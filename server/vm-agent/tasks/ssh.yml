@@ -1,0 +1,6 @@
+- name: Add restricted SSH key for external service
+  ansible.posix.authorized_key:
+    user: "{{ user }}"
+    state: present
+    key: 'command="{{ bitbucket.ssh_cr_wraper_script_path }}",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty {{bitbucket.trigger_ssh_pub_key}}'
+    manage_dir: true

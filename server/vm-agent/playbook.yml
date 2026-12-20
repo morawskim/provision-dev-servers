@@ -2,6 +2,7 @@
 - hosts: all
   become: true
   vars:
+    user: "{{ ansible_user | default(lookup('env', 'USER')) }}"
     ansible_home: /home/ubuntu
     home_bin_directory: "{{ ansible_home }}/.local/bin"
     claude:
@@ -9,6 +10,8 @@
       bin_file_path: "{{ home_bin_directory }}/claude"
     bitbucket:
       cr_script_path: "{{ home_bin_directory }}/bitbucket-cr.sh"
+      ssh_cr_wraper_script_path: "{{ home_bin_directory }}/ssh-bitbucket-cr.sh"
+      trigger_ssh_pub_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQLdE5VdLYr4nfu/nA+hIbUOPb6Jf0C56NH0T2sHNG9+aYjeoPQVn0U2ouW4TGK/XRUCbeaAfE8JFiTPsbfqqeaeboJ7hD93x0PmmwisHdg0WfoUpfKSV6mup0ltGEWwHyc6CRzcnQil6w2YFBUQPgCYNqPGGmPniXnwztQT9FGJIu9Y8UUZdZV7lCY/oBWKuHwEYI8B0Bo6JO2K13FGU9JBz+Ye8l8tMKSDGAp2MBAElOXIjAyj3PdgGEsC87+uSdBq15pJK5Zpxukq+/BssZonIGJ0vkj0ewAA5nI7knc65hh0tSkylELXssj0H3Hsfdx9lskDXc64BZegD6uavVPQ5eg+8JN9dv5pSknQoUKcjOiwL3hAGNoUQ3JRYSkCx6TnhRGzCREyFex5pky4fqkISO+b8YLpWteuprVK1mHab8uMCLzbclPBtC7Gl6jMKaEJB6YyVNuSbkmb6FipC7L2gniVoEj0sqNYJ/sZ3VsQMoy7Ps9H7Jhig7R+Xxngn2GsYFpYVNeN+yHTI2MPT1rtCVxwdU3L/3grB0I93TPIwWwRDF1YOCBMY0DXO8n9sc+bH/k3oNSYvoQqXPyK+is1FznXdN7DbjUuw1M3rPc6idVU0wdHiBwNPr61V3fEcE23NwaoUJvn6EugXS3/dMBMWYsrogDEMRFQMF5tSnwg0w== bb-trigger-cr-service"
   tasks:
     - import_tasks: tasks/packages.yml
     - name: Create bin directory
@@ -19,3 +22,4 @@
         mode: "0755"
     - import_tasks: tasks/claude.yml
     - import_tasks: tasks/cr.yml
+    - import_tasks: tasks/ssh.yml
