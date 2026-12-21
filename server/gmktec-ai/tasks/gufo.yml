@@ -1,0 +1,91 @@
+- name: Download the Gufo archive and verify its SHA-256 checksum
+  ansible.builtin.get_url:
+    url: "https://github.com/gufo-org/gufo/releases/download/v{{ gufo.version }}/{{ gufo.name }}.tar.gz"
+    dest: "/tmp/{{ gufo.name }}.tar.gz"
+    checksum: "sha256:{{ gufo.sha256 }}"
+    mode: "0644"
+- name: Extract the Gufo archive into /opt
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ gufo.name }}.tar.gz"
+    dest: "/opt"
+    remote_src: true
+    creates: "/opt/{{ gufo.name }}/bin/gufo"
+- name: Link the gufo launcher into /usr/local/bin
+  ansible.builtin.file:
+    src: "/opt/{{ gufo.name }}/bin/gufo"
+    dest: /usr/local/bin/gufo
+    state: link
+    force: true
+
+- name: Create gufo system group
+  ansible.builtin.group:
+    name: gufo
+    system: true
+    state: present
+- name: Create gufo system user
+  ansible.builtin.user:
+    name: gufo
+    group: gufo
+    groups: render,video
+    append: true
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+    home: /var/lib/gufo
+    state: present
+- name: Create gufo directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: gufo
+    group: gufo
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /var/lib/gufo, mode: "0755" }
+    - { path: /var/lib/gufo/models, mode: "0770" }
+    - { path: /var/lib/gufo/continuation, mode: "0750" }
+
+- name: Create systemd service for gufo
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/gufo.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Gufo server
+      After=network-online.target
+      Wants=network-online.target
+      StartLimitIntervalSec=7200
+      StartLimitBurst=3
+  
+      [Service]
+      User=gufo
+      Group=gufo
+      StateDirectory=gufo
+      Environment=GUFO_MODELS_DIR=/var/lib/gufo/models
+      ExecStart=/usr/local/bin/gufo serve --host 0.0.0.0 --port 1188 llm --model qwen4-35b-a3b-q4 --served-model-name qwen4 --cache-disk /var/lib/gufo/continuation --stall-timeout-ms 60000
+      LimitMEMLOCK=infinity
+      Restart=on-failure
+      RestartSec=10
+      TimeoutStopSec=180
+  
+      [Install]
+      WantedBy=multi-user.target
+  register: gufo_unit
+
+- name: Install gufo models
+  ansible.builtin.command:
+    argv: [gufo, model, install, "{{ item }}"]
+  become: true
+  environment:
+    GUFO_MODELS_DIR: /var/lib/gufo/models
+  loop:
+    - qwen4-35b-a3b-q4
+
+- name: Reload systemd and start (or restart on config change) gufo
+  ansible.builtin.systemd:
+    name: gufo
+    state: "{{ 'restarted' if (gufo_unit is changed) else 'started' }}"
+    enabled: true
+    daemon_reload: true

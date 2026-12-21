@@ -1,0 +1,79 @@
+- name: Add Lemonade PPA
+  # ppa:lemonade-team/stable
+  ansible.builtin.deb822_repository:
+    name: lemonade-team-stable
+    types: deb
+    uris: https://ppa.launchpadcontent.net/lemonade-team/stable/ubuntu
+    suites: "{{ ansible_distribution_release }}"
+    components: main
+    signed_by: https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x881CF4B40B0BFA288D6776E83BF36CFA0BD50AEC
+    state: present
+  register: lemonade_repo
+
+- name: Update apt cache after adding Lemonade PPA
+  ansible.builtin.apt:
+    update_cache: true
+  when: lemonade_repo.changed
+
+- name: Install lemonade-server
+  ansible.builtin.package:
+    name: lemonade-server
+    state: present
+
+- name: Read current Lemonade config
+  ansible.builtin.slurp:
+    src: /var/lib/lemonade/config.json
+  register: lemonade_config_raw
+  failed_when: false
+
+- name: Listen on all interfaces
+  ansible.builtin.copy:
+    dest: /var/lib/lemonade/config.json
+    content: "{{ (((lemonade_config_raw.content | default('') | b64decode | trim) or '{}') | from_json | combine({'host': '0.0.0.0'})) | to_nice_json }}\n"
+    owner: lemonade
+    group: lemonade
+    mode: "0640"
+  register: lemonade_config
+
+- name: Create Lemonade environment file
+  ansible.builtin.copy:
+    dest: /etc/lemonade.env
+    content: |
+      LEMONADE_ADMIN_API_KEY={{ LEMONADE_ADMIN_API_KEY }}
+    owner: root
+    group: root
+    mode: "0600"
+  register: lemonade_env
+
+- name: Create lemond.service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/lemond.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Override lemond.service to load /etc/lemonade.env
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/lemond.service.d/override.conf
+    content: |
+      [Service]
+      EnvironmentFile=/etc/lemonade.env
+    owner: root
+    group: root
+    mode: "0644"
+  register: lemonade_override
+
+- name: Enable and start lemond
+  ansible.builtin.systemd_service:
+    name: lemond
+    enabled: true
+    daemon_reload: "{{ lemonade_override.changed }}"
+    state: "{{ 'restarted' if (lemonade_config.changed or lemonade_env.changed or lemonade_override.changed) else 'started' }}"
+
+- name: Pull lemonade models
+  command: lemonade pull {{ item }}
+  become: false
+  loop:
+    - Qwen3.8-27B-GGUF
+    - Qwen4-35B-A3B-GGUF

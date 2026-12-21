@@ -1,0 +1,48 @@
+---
+- hosts: all
+  become: true
+  vars:
+    user: "{{ ansible_user | default(lookup('env', 'USER')) }}"
+    gufo:
+      version: "0.44.0"
+      name: "gufo-v0.44.0-linux-x86_64"
+      sha256: "c13687405d7efede1ed7f8b77995c1938319232bf3f7ed987df90695ac9eecbc"
+  vars_files:
+    - vault.yml
+  tasks:
+    - name: Update cache
+      apt:
+        update_cache: yes
+    - name: Ensure directories
+      file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: "/srv", owner: "root", group: "root", mode: "0755" }
+        - { path: "/srv/docker", owner: "root", group: "root", mode: "0755" }
+    - name: Configure eno1 interface
+      copy:
+        dest: /etc/netplan/99-custom.yaml
+        content: |
+          network:
+            version: 2
+            ethernets:
+              eno1:
+                wakeonlan: true
+                addresses:
+                  - 192.168.33.201/24
+                nameservers:
+                  addresses: [9.9.9.9, 149.112.112.112]
+        owner: root
+        group: root
+        mode: "0600"
+    - import_tasks: tasks/packages.yml
+    - import_tasks: tasks/avahi.yml
+    - import_tasks: tasks/rocm.yml
+    - import_tasks: tasks/ollama.yml
+    - import_tasks: tasks/open-webui.yml
+    - import_tasks: tasks/lemonade.yml
+    - import_tasks: tasks/gufo.yml

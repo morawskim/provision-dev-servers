@@ -1,0 +1,68 @@
+- name: Add AMD ROCm repository
+  ansible.builtin.deb822_repository:
+    name: amdrocm-stable
+    types: deb
+    uris: https://stable.repo.amd.com/rocm/core/packages/ubuntu2604/
+    suites: stable
+    components: main
+    architectures: amd64
+    signed_by: https://stable.repo.amd.com/rocm/gpg/packages.gpg
+    enabled: true
+    state: present
+  register: rocm_repo
+
+- name: Update apt cache after adding ROCm repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: rocm_repo.changed
+
+- name: Install ROCm for gfx1151
+  ansible.builtin.package:
+    name: amdrocm10.2-gfx1151
+    state: present
+- name: Install radeontop
+  ansible.builtin.package:
+    name: radeontop
+    state: present
+- name: Install amd-debug-tools
+  ansible.builtin.package:
+    name: amd-debug-tools
+    state: present
+
+- name: Append groups to user {{ user }}
+  user:
+    name: "{{ user }}"
+    groups: render,video
+    append: yes
+  register: user_groups
+
+# deprecated, use amd-ttm - https://rocm.docs.amd.com/en/latest/reference/system-optimization/rdna3-5.html
+# gtt=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1024 - 12288 ))
+# echo "amdgpu.gttsize=$gtt ttm.pages_limit=$(( gtt * 256 ))"
+# amdgpu.gttsize=18921 ttm.pages_limit=4843776
+#
+#- name: Add AMD GPU memory parameters to the kernel command line
+#  ansible.builtin.copy:
+#    dest: /etc/default/grub.d/99-amdgpu-memory.cfg
+#    content: |
+#      GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT amdgpu.gttsize=18921 ttm.pages_limit=4843776"
+#    owner: root
+#    group: root
+#    mode: "0644"
+#  register: amdgpu_cmdline
+#- name: Regenerate GRUB config with the new kernel parameters
+#  ansible.builtin.command: update-grub
+#  when: amdgpu_cmdline.changed
+- name: Set TTM pages limit for the ttm module
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/ttm.conf
+    content: |
+      options ttm pages_limit=26214400
+    owner: root
+    group: root
+    mode: "0644"
+  register: ttm_modprobe
+# is this required?, otherwise call sudo amd-ttm --set 100
+#- name: Rebuild initramfs so the ttm option applies at boot
+#  ansible.builtin.command: update-initramfs -u
+#  when: ttm_modprobe.changed

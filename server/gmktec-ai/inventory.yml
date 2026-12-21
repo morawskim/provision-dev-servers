@@ -1,0 +1,8 @@
+all:
+  hosts:
+    gmktec-ai:
+      ansible_host: gmktec-ai
+      ansible_user: marcin
+      ansible_port: 22
+      ansible_python_interpreter: /usr/bin/python3.14
+      ansible_become_exe: sudo.ws

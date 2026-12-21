@@ -1,0 +1,77 @@
+- name: Install ollama
+  unarchive:
+    src: https://ollama.com/download/ollama-linux-amd64.tar.zst
+    dest: /usr/
+    remote_src: yes
+    creates: /usr/bin/ollama
+- name: Check if ollama ROCm libraries are installed
+  ansible.builtin.find:
+    paths: /usr/lib/ollama
+    patterns: "rocm*"
+    file_type: directory
+  register: ollama_rocm_dirs
+- name: Install ollama AMD ROCm
+  unarchive:
+    src: https://ollama.com/download/ollama-linux-amd64-rocm.tar.zst
+    dest: /usr/
+    remote_src: yes
+  when: ollama_rocm_dirs.matched == 0
+- name: Create group "ollama" exists
+  group:
+    name: ollama
+    state: present
+    system: true
+- name: Create a user ollama
+  user:
+    name: ollama
+    shell: /bin/false
+    system: true
+    create_home: yes
+    home: /usr/share/ollama
+    group: ollama
+    groups: render,video
+    append: yes
+- name: Append ollama group to user
+  user:
+    name: "{{ user }}"
+    groups: ollama
+    append: yes
+- name: Create systemd service for ollama
+  copy:
+    dest: /etc/systemd/system/ollama.service
+    content: |
+      [Unit]
+      Description=Ollama Service
+      After=network-online.target
+      
+      [Service]
+      ExecStart=/usr/bin/ollama serve
+      User=ollama
+      Group=ollama
+      Restart=always
+      RestartSec=3
+      Environment="PATH=$PATH"
+      Environment="OLLAMA_HOST=0.0.0.0"
+      Environment="OLLAMA_CONTEXT_LENGTH=32768"
+      
+      [Install]
+      WantedBy=multi-user.target
+    owner: root
+    group: root
+    mode: '0644'
+  register: systemd_ollama
+- name: Reload systemd
+  systemd:
+    daemon_reload: yes
+  when: systemd_ollama.changed
+- name: Start and enable service ollama
+  service:
+    name: ollama
+    state: started
+    enabled: yes
+- name: Pull Ollama models
+  command: ollama pull {{ item }}
+  loop:
+    - qwen3.8:27b
+    - qwen4:35b-a3b
+    - SpeakLeash/bielik-11b-v3.2-instruct:Q6_K
