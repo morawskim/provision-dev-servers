@@ -5,8 +5,8 @@ msmtp_package_map:
   Debian: msmtp-mta
   RedHat: msmtp
 gosmtp_package_url:
-  Debian: https://rpm.morawskim.pl/gosmtp_1.2.0_amd64.deb
-  RedHat: https://rpm.morawskim.pl/gosmtp-1.2.0-1.x86_64.rpm
+  Debian: https://rpm.morawskim.pl/gosmtp/gosmtp_1.3.0_amd64.deb
+  RedHat: https://rpm.morawskim.pl/gosmtp/gosmtp-1.3.0-1.x86_64.rpm
 gosmtp_args: ""
 additional_repository_origins: []
 automatic_reboot: false
