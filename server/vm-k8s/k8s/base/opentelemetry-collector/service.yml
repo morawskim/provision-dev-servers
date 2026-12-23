@@ -35,3 +35,18 @@ spec:
       targetPort: 55679 # zpages extension
       protocol: TCP
       name: zpages
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opentelemetry-collector-nodeport
+spec:
+  selector:
+    app: opentelemetry-collector
+  type: NodePort
+  ports:
+    - port: 4318
+      targetPort: 4318
+      nodePort: 30318
+      protocol: TCP
+      name: otlp-http
