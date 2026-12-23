@@ -13,6 +13,9 @@
         notification_url: "{{ GOSMTP_NOTIFICATION_URL }}"
         automatic_reboot: true
         gosmtp_args: "--metrics-addr :9025"
+        gosmtp_service_env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: http://k8s.pck.internal:30318
+          OTEL_SERVICE_NAME: gosmtp
     - name: node_exporter
     - name: fluentbit
       vars:

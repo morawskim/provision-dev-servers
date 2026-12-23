@@ -20,6 +20,7 @@ The following variables are defined in `vars/main.yml`:
 | `msmtp_package_map` | (OS mapping) | Dictionary mapping OS families to `msmtp` package names. |
 | `gosmtp_package_url` | (OS mapping) | Dictionary mapping OS families to `gosmtp` package download URLs. |
 | `gosmtp_args` | `""` | Value of `ARGS` in `/etc/default/gosmtp` (Debian) or `/etc/sysconfig/gosmtp` (RedHat). |
+| `gosmtp_service_env` | `{}` | Map of environment variables set for the `gosmtp` systemd service (via `Environment=` in the drop-in override). |
 | `additional_repository_origins` | `[]` | (Debian only) List of additional repository origins to allow in `unattended-upgrades`. |
 
 Example Playbook

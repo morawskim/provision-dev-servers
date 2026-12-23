@@ -8,5 +8,6 @@ gosmtp_package_url:
   Debian: https://rpm.morawskim.pl/gosmtp/gosmtp_1.3.0_amd64.deb
   RedHat: https://rpm.morawskim.pl/gosmtp/gosmtp-1.3.0-1.x86_64.rpm
 gosmtp_args: ""
+gosmtp_service_env: {}
 additional_repository_origins: []
 automatic_reboot: false

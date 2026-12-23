@@ -57,6 +57,9 @@
     content: |
       [Service]
       LoadCredential=notification_url:/etc/gosmtp-notification-url
+      {% for key, value in gosmtp_service_env.items() %}
+      Environment="{{ key }}={{ value }}"
+      {% endfor %}
   notify: Reload and restart gosmtp
 - name: Enable and start gosmtp
   ansible.builtin.service:

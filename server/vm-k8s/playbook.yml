@@ -23,6 +23,9 @@
         additional_repository_origins:
           - ". ${distro_codename}:${distro_codename}" # Fluent Bit
         gosmtp_args: "--metrics-addr :9025"
+        gosmtp_service_env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: http://k8s.pck.internal:30318
+          OTEL_SERVICE_NAME: gosmtp
     - name: node_exporter
       vars:
         node_exporter_args:
