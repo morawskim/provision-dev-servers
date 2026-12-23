@@ -64,7 +64,19 @@
                 path: /var/log/unattended-upgrades/unattended-upgrades.log
                 multiline.parser: unattended_upgrades
                 read_from_head: true
+
+              - name: tail
+                tag: kubernetes
+                path: /var/log/containers/*.log
+                path_key: filename
+                multiline.parser: docker, cri
+                read_from_head: false
             filters:
+              - name: parser
+                match: 'kubernetes'
+                key_name: filename
+                parser: k8s_container_filename
+                reserve_data: true
               - name: parser
                 match: 'unattended-upgrades'
                 key_name: log
@@ -79,8 +91,21 @@
                 http_user: ${GRAFANA_LOKI_USER}
                 http_passwd: ${GRAFANA_LOKI_PASSWORD}
                 labels: job=fluent-bit, host={{ ansible_hostname }}, source=$TAG, SYSTEMD_UNIT=$_SYSTEMD_UNIT
+              - name: loki
+                match: 'kubernetes'
+                host: {{ LOKI_AUTH_URL | urlsplit("hostname") }}
+                port: {{ LOKI_AUTH_URL | urlsplit("port") }}
+                tls: on
+                tls.verify: on
+                http_user: ${GRAFANA_LOKI_USER}
+                http_passwd: ${GRAFANA_LOKI_PASSWORD}
+                labels: job=fluent-bit, host={{ ansible_hostname }}, source=kubernetes, namespace=$namespace, pod=$pod, container=$container
+                remove_keys: filename, namespace, pod, container, container_id
         fluentbit_parser_file_content: |
           parsers:
+            - name: k8s_container_filename
+              format: regex
+              regex: '^/var/log/containers/(?<pod>[^_]+)_(?<namespace>[^_]+)_(?<container>.+)-(?<container_id>[a-f0-9]{64})\.log$'
             - name: unattended_upgrades
               format: regex
               regex: '^(?<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3}) (?<level>[A-Z]+) (?<message>.*)$'
