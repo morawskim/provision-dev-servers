@@ -1008,6 +1008,7 @@ data:
               - "gitlab.pck.internal:9025"
               - "k8s.pck.internal:9025"
               - "wazuh.pck.internal:9025"
+              - "gosmtp.internal:80"
 
       - job_name: openai-exporter
         metrics_path: /metrics

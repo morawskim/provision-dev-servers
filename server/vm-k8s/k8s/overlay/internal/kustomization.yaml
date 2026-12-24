@@ -1,0 +1,8 @@
+namespace: internal
+
+resources:
+- gosmtp/sealed-secret.yml
+- ../../base/gosmtp
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization

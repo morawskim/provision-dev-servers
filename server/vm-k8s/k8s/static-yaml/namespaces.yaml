@@ -74,3 +74,8 @@ kind: Namespace
 apiVersion: v1
 metadata:
   name: n8n
+---
+kind: Namespace
+apiVersion: v1
+metadata:
+  name: internal

@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: gosmtp
+  name: gosmtp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gosmtp
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: gosmtp
+    spec:
+      containers:
+      - image: morawskim/gosmtp:1.3.0
+        name: gosmtp
+        resources: {}
+        command:
+        - /gosmtp
+        - -addr
+        - ":2525"
+        - -metrics-addr
+        - ":8025"
+        - -notification-url
+        - $(NOTIFICATION_URL)
+        env:
+        - name: NOTIFICATION_URL
+          valueFrom:
+            secretKeyRef:
+              name: gosmtp
+              key: NOTIFICATION_URL
+        ports:
+        - name: smtp
+          containerPort: 2525
+          protocol: TCP
+        - name: metrics
+          containerPort: 8025
+          protocol: TCP
+status: {}

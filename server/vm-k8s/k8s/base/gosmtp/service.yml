@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gosmtp
+spec:
+  selector:
+    app: gosmtp
+  type: ClusterIP
+  ports:
+    - name: smtp
+      port: 25
+      targetPort: smtp
+      protocol: TCP
+    - name: metrics
+      port: 80
+      targetPort: metrics
+      protocol: TCP
