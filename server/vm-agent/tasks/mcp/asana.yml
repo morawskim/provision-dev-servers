@@ -1,0 +1,44 @@
+- name: Create asana.env file
+  ansible.builtin.copy:
+    dest: /home/mcp/.config/asana.env
+    owner: mcp
+    group: mcp
+    mode: "0600"
+    content: |
+      ASANA_PAT={{ ASANA_PERSONAL_TOKEN }}
+      ASANA_MCP_TOOLS=read
+  register: asana_mcp_env
+
+- name: Create asana MCP systemd unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/asana-mcp.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Asana MCP server
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=mcp
+      Group=mcp
+      WorkingDirectory=/home/mcp
+      Environment=HOME=/home/mcp
+      EnvironmentFile=-/home/mcp/.config/asana.env
+      ExecStart=/usr/bin/npx -y mcp-proxy --port 3334 --- npx -y @jtalk22/asana-mcp@v1.0.1
+      Restart=on-failure
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+  register: asana_mcp_unit
+
+- name: Enable and start asana MCP service
+  ansible.builtin.systemd:
+    name: asana-mcp.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if (asana_mcp_unit.changed or asana_mcp_env.changed) else 'started' }}"
