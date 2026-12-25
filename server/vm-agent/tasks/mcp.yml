@@ -1,0 +1,21 @@
+- name: Create mcp group
+  ansible.builtin.group:
+    name: mcp
+    state: present
+- name: Create mcp user
+  ansible.builtin.user:
+    name: mcp
+    group: mcp
+    home: /home/mcp
+    create_home: true
+    shell: /bin/bash
+    state: present
+- name: Ensure mcp .config directory exists
+  ansible.builtin.file:
+    path: /home/mcp/.config
+    state: directory
+    owner: mcp
+    group: mcp
+    mode: "0755"
+
+- import_tasks: ./mcp/figma.yml
