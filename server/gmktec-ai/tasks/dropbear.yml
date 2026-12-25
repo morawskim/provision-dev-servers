@@ -1,0 +1,43 @@
+- name: Install dropbear for the initramfs
+  ansible.builtin.package:
+    name:
+      - dropbear-initramfs
+    state: present
+- name: Allow SSH keys to log in to Dropbear
+  ansible.builtin.copy:
+    content: "{{ dropbear.authorized_keys | join('\n') }}\n"
+    dest: /etc/dropbear/initramfs/authorized_keys
+    owner: root
+    group: root
+    mode: "0600"
+  register: dropbear_keys
+
+- name: Configure dropbear options (port, key-only login, no forwarding, idle timeout)
+  ansible.builtin.lineinfile:
+    path: /etc/dropbear/initramfs/dropbear.conf
+    regexp: '^#?DROPBEAR_OPTIONS='
+    line: 'DROPBEAR_OPTIONS="-p {{ dropbear.port }} -s -j -k -I 300"'
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  register: dropbear_conf
+
+- name: Configure network in the initramfs on the kernel command line
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/99-initramfs-ip.cfg
+    # ip=<client-ip>::<gateway-ip>:<netmask>:<hostname>:<interface>:<autoconf>
+    content: |
+      GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT ip={{ dropbear.ip }}::{{ dropbear.gateway }}:{{ dropbear.netmask }}:{{ dropbear.hostname }}:{{ dropbear.interface }}:off"
+    owner: root
+    group: root
+    mode: "0644"
+  register: dropbear_ip
+
+- name: Rebuild initramfs with dropbear
+  ansible.builtin.command: update-initramfs -u
+  when: dropbear_keys.changed or dropbear_conf.changed or dropbear_ip.changed
+
+- name: Regenerate GRUB config with the initramfs network parameter
+  ansible.builtin.command: update-grub
+  when: dropbear_ip.changed

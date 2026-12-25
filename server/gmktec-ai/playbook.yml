@@ -7,6 +7,16 @@
       version: "0.44.0"
       name: "gufo-v0.44.0-linux-x86_64"
       sha256: "c13687405d7efede1ed7f8b77995c1938319232bf3f7ed987df90695ac9eecbc"
+    dropbear:
+      port: 2222
+      ip: 192.168.33.201
+      gateway: "192.168.33.1"
+      netmask: 255.255.255.0
+      interface: eno1
+      hostname: "gmktec-ai"
+      authorized_keys:
+        - "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBK2jdjGkTxXDr0sVTm+c44zFRM/DRVpxwL6ocOrCIMhFnUFAN4SlHn3eV/lPzV0aRufeuuHhFUKPRBxmnX7os7E= PIV AUTH pubkey yubikey-c"
+        - "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBMLzZA7DQH1lfdA8ZB4HiuD4SMes11rdotJIfR9Pjeq0qMdOVisIlLbV7kr4sOfTWNFcPzKQhtIB4MLFuDp6X+E= PIV AUTH pubkey yubikey"
   vars_files:
     - vault.yml
   tasks:
@@ -42,6 +52,7 @@
     - import_tasks: tasks/packages.yml
     - import_tasks: tasks/avahi.yml
     - import_tasks: tasks/rocm.yml
+    - import_tasks: tasks/dropbear.yml
     - import_tasks: tasks/ollama.yml
     - import_tasks: tasks/open-webui.yml
     - import_tasks: tasks/lemonade.yml
