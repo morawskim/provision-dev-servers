@@ -1,3 +1,34 @@
+- name: Install pre-requisites packages
+  ansible.builtin.package:
+    name:
+      - python3-debian #for ansible.builtin.deb822_repository
+    state: present
+
+- name: Add Node.js 24 repository
+  ansible.builtin.deb822_repository:
+    name: nodesource
+    types: [deb]
+    uris: https://deb.nodesource.com/node_24.x
+    suites: "nodistro"
+    components: [ "main" ]
+    signed_by: https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
+    state: present
+    enabled: true
+- name: Configure APT pinning for NodeSource
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/nodesource
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      Explanation: Prefer nodesource provided packages over the native ones
+      Package: nodejs
+      Pin: origin deb.nodesource.com
+      Pin-Priority: 1001
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+
 - name: Install base packages
   ansible.builtin.package:
     name:
@@ -7,4 +38,5 @@
       - unzip
       - less
       - jq
+      - nodejs
     state: present

@@ -1,0 +1,43 @@
+- name: Create figma.env file
+  ansible.builtin.copy:
+    dest: /home/mcp/.config/figma.env
+    owner: mcp
+    group: mcp
+    mode: "0600"
+    content: |
+      FIGMA_API_KEY={{ FIGMA_API_KEY }}
+  register: figma_mcp_env
+
+- name: Create figma MCP systemd unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/figma-mcp.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Figma Developer MCP server
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=mcp
+      Group=mcp
+      WorkingDirectory=/home/mcp
+      Environment=HOME=/home/mcp
+      EnvironmentFile=-/home/mcp/.config/figma.env
+      ExecStart=/usr/bin/npx -y figma-developer-mcp@v0.13.3 --port 3333
+      Restart=on-failure
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+  register: figma_mcp_unit
+
+- name: Enable and start figma MCP service
+  ansible.builtin.systemd:
+    name: figma-mcp.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if (figma_mcp_unit.changed or figma_mcp_env.changed) else 'started' }}"
