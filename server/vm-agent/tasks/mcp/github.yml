@@ -1,0 +1,60 @@
+- name: Download github-mcp-server archive
+  ansible.builtin.get_url:
+    url: "https://github.com/github/github-mcp-server/releases/download/v2.4.2/github-mcp-server_Linux_x86_64.tar.gz"
+    dest: "/tmp/github-mcp-server-2.4.2.tar.gz"
+    checksum: "sha256:47a084424b711175ab45c596722d8c1c0bbbde0d23002c02702d7fdf1c67da9c"
+    mode: "0644"
+- name: Install github-mcp-server binary to /usr/local/bin
+  ansible.builtin.unarchive:
+    src: "/tmp/github-mcp-server-2.4.2.tar.gz"
+    dest: /usr/local/bin/
+    remote_src: true
+    include:
+      - github-mcp-server
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create github.env file
+  ansible.builtin.copy:
+    dest: /home/mcp/.config/github.env
+    owner: mcp
+    group: mcp
+    mode: "0600"
+    content: |
+      GITHUB_PERSONAL_ACCESS_TOKEN={{ GITHUB_PERSONAL_ACCESS_TOKEN }}
+  register: github_mcp_env
+
+- name: Create github MCP systemd unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/github-mcp.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Github MCP server
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=mcp
+      Group=mcp
+      WorkingDirectory=/home/mcp
+      Environment=HOME=/home/mcp
+      EnvironmentFile=-/home/mcp/.config/github.env
+      ExecStart=/usr/bin/npx -y mcp-proxy --port 8085 --- github-mcp-server stdio --toolsets repos,pull_requests --exclude-tools delete_repository,create_repository,fork_repository
+      Restart=on-failure
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+  register: github_mcp_unit
+
+- name: Enable and start github MCP service
+  ansible.builtin.systemd:
+    name: github-mcp.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if (github_mcp_unit.changed or github_mcp_env.changed) else 'started' }}"

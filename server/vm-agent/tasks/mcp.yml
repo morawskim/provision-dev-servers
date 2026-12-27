@@ -21,3 +21,4 @@
 - import_tasks: ./mcp/figma.yml
 - import_tasks: ./mcp/asana.yml
 - import_tasks: ./mcp/sentry.yml
+- import_tasks: ./mcp/github.yml
