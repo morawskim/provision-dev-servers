@@ -1,0 +1,43 @@
+- name: Create sentry.env file
+  ansible.builtin.copy:
+    dest: /home/mcp/.config/sentry.env
+    owner: mcp
+    group: mcp
+    mode: "0600"
+    content: |
+      SENTRY_AUTH_TOKEN={{ SENTRY_AUTH_TOKEN }}
+  register: sentry_mcp_env
+
+- name: Create sentry MCP systemd unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/sentry-mcp.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Sentry MCP server
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=mcp
+      Group=mcp
+      WorkingDirectory=/home/mcp
+      Environment=HOME=/home/mcp
+      EnvironmentFile=-/home/mcp/.config/sentry.env
+      ExecStart=/usr/bin/npx -y mcp-proxy --port 3335 --- npx -y @sentry/mcp-server@4.9.0
+      Restart=on-failure
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+  register: sentry_mcp_unit
+
+- name: Enable and start sentry MCP service
+  ansible.builtin.systemd:
+    name: sentry-mcp.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if (sentry_mcp_unit.changed or sentry_mcp_env.changed) else 'started' }}"
