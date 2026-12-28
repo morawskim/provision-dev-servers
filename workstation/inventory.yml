@@ -1,8 +1,9 @@
 all:
   hosts:
     lenovo:
-      ansible_host: marcin-Lenovo-B50-80.local
+      ansible_host: Lenovo-B50-80.local
       ansible_user: marcin
+      ansible_become_exe: sudo.ws
     gmktec:
       ansible_host: ai-gmktec.local
       #ansible_host: 192.168.33.23

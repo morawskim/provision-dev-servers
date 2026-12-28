@@ -4,19 +4,97 @@
   #connection: local
   vars:
   tasks:
-    - name: Enable the ppa:obsproject/obs-studio repo on Ubuntu systems
-      apt_repository:
-        repo: ppa:obsproject/obs-studio
-        update_cache: true
+    - name: Install python3-debian
+      package:
+        name:
+          - python3-debian
+        state: present
+
+    - name: Add OBS Studio PPA
+      ansible.builtin.deb822_repository:
+        name: obs-studio
+        types: deb
+        uris: https://ppa.launchpadcontent.net/obsproject/obs-studio/ubuntu
+        suites: "{{ ansible_distribution_release }}"
+        components: main
+        signed_by: "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xBC7345F522079769F5BBE987EFC71127F425E228"
+        state: present
+
     - name: Update apt
       apt: update_cache=yes
-
     - name: Install required packages
       package:
         name:
           - tmux
           - vim
-          - obs-studio=30.0*
-          - libmfx1
-          - libmfx-tools
+          - vlc
+          - obs-studio #=33.0*
+          - intel-media-va-driver-non-free
+          - vainfo
+          - libvpl2
+          - libmfx-gen1.2
+          - libvpl-tools
         state: present
+
+    - name: Ensure ~/.local/bin exists
+      become: false
+      ansible.builtin.file:
+        path: ~/.local/bin
+        state: directory
+        mode: "0755"
+    - name: Install browser-fullhd script
+      become: false
+      ansible.builtin.copy:
+        dest: ~/.local/bin/browser-fullhd
+        mode: "0755"
+        content: |
+          #!/usr/bin/env bash
+          # Otwiera przeglądarkę w oknie 1920x1080.
+          #
+          # Użycie:
+          #   ./browser-fullhd.sh [URL]
+          #   BROWSER_BIN=firefox ./browser-fullhd.sh https://example.com
+          #   WIDTH=1280 HEIGHT=720 ./browser-fullhd.sh
+
+          set -euo pipefail
+
+          URL="${1:-about:blank}"
+          WIDTH="${WIDTH:-1920}"
+          HEIGHT="${HEIGHT:-1080}"
+          BROWSER_BIN="${BROWSER_BIN:-}"
+
+          # Bez wskazanej przeglądarki użyj pierwszej znalezionej
+          if [[ -z "$BROWSER_BIN" ]]; then
+              for candidate in google-chrome google-chrome-stable chromium chromium-browser \
+                              brave-browser microsoft-edge firefox; do
+                  if command -v "$candidate" >/dev/null 2>&1; then
+                      BROWSER_BIN="$candidate"
+                      break
+                  fi
+              done
+          fi
+
+          if [[ -z "$BROWSER_BIN" ]] || ! command -v "$BROWSER_BIN" >/dev/null 2>&1; then
+            echo "Nie znaleziono przeglądarki: ${BROWSER_BIN:-Chrome, Chromium, Brave, Edge ani Firefox}" >&2
+            exit 1
+          fi
+
+          # Osobny profil: już uruchomiona przeglądarka zignorowałaby rozmiar okna.
+          # Katalog nie jest ukryty, bo wersje snap nie mają dostępu do ukrytych.
+          NAME="$(basename "$BROWSER_BIN")"
+          PROFILE_DIR="$HOME/browser-fullhd/$NAME"
+          mkdir -p "$PROFILE_DIR"
+
+          case "$NAME" in
+            firefox*)
+              ARGS=(--no-remote --profile "$PROFILE_DIR"
+                --width "$WIDTH" --height "$HEIGHT" "$URL")
+            ;;
+            *)
+               ARGS=(--user-data-dir="$PROFILE_DIR" --window-size="$WIDTH,$HEIGHT"
+                 --no-first-run --no-default-browser-check --new-window "$URL")
+            ;;
+          esac
+
+          echo "Uruchamiam $NAME w oknie ${WIDTH}x${HEIGHT}"
+          exec "$BROWSER_BIN" "${ARGS[@]}"
