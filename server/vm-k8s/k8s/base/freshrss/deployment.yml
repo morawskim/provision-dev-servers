@@ -23,7 +23,7 @@ spec:
           persistentVolumeClaim:
             claimName: freshrss-extensions
       containers:
-      - image: freshrss/freshrss:1.30.4
+      - image: freshrss/freshrss:1.31.1
         name: freshrss
         env:
         - name: TZ
