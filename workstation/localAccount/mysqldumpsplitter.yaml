@@ -1,5 +1,5 @@
 - name: Download mysqldumpsplitter
   ansible.builtin.get_url:
     url: "{{ mysqldumpsplitter.download_url }}"
-    dest: "{{ mysqldumpsplitter.bin_directory }}"
+    dest: "{{ mysqldumpsplitter.bin_file_path }}"
     mode: "0750"
