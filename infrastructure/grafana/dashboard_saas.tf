@@ -83,3 +83,9 @@ resource "grafana_dashboard" "k8s_cronjobs" {
   folder = grafana_folder.saas.uid
   overwrite = true
 }
+
+resource "grafana_dashboard" "claude_code_overview" {
+  config_json = file("dashboard/claudecode-overview.json")
+  folder = grafana_folder.saas.uid
+  overwrite = true
+}
