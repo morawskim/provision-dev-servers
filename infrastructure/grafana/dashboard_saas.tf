@@ -84,8 +84,16 @@ resource "grafana_dashboard" "k8s_cronjobs" {
   overwrite = true
 }
 
+# https://github.com/grafana/jsonnet-libs/tree/master/claude-code-mixin
 resource "grafana_dashboard" "claude_code_overview" {
   config_json = file("dashboard/claudecode-overview.json")
+  folder = grafana_folder.saas.uid
+  overwrite = true
+}
+
+# https://github.com/grafana/jsonnet-libs/tree/master/opentelemetry-collector-mixin
+resource "grafana_dashboard" "opentelemetry_collector" {
+  config_json = file("dashboard/opentelemetry-collector.json")
   folder = grafana_folder.saas.uid
   overwrite = true
 }
