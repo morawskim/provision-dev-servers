@@ -1,0 +1,47 @@
+- name: Create bitbucket.env file
+  ansible.builtin.copy:
+    dest: /home/mcp/.config/bitbucket.env
+    owner: mcp
+    group: mcp
+    mode: "0600"
+    content: |
+      TOOLSETS=bitbucket_pull_requests,bitbucket_commits,bitbucket_source
+      BITBUCKET_URL=https://bitbucket.org
+      BITBUCKET_USERNAME={{ BITBUCKET_USERNAME }}
+      BITBUCKET_API_TOKEN={{ BITBUCKET_API_TOKEN }}
+      BITBUCKET_WORKSPACE={{ BITBUCKET_WORKSPACE }}
+  register: bitbucket_mcp_env
+
+- name: Create bitbucket MCP systemd unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/bitbucket-mcp.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Bitbucket MCP server
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=mcp
+      Group=mcp
+      WorkingDirectory=/home/mcp
+      Environment=HOME=/home/mcp
+      EnvironmentFile=-/home/mcp/.config/bitbucket.env
+      ExecStart=/usr/bin/npx -y mcp-proxy --port 3336 --- /home/mcp/.local/bin/uvx --from git+https://github.com/morawskim/mcp-atlassian-with-bitbucket.git@feature/bitbucket-pending-inline-comments mcp-atlassian-with-bitbucket
+      Restart=on-failure
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+  register: bitbucket_mcp_unit
+
+- name: Enable and start sentry MCP service
+  ansible.builtin.systemd:
+    name: sentry-mcp.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if (bitbucket_mcp_unit.changed or bitbucket_mcp_env.changed) else 'started' }}"
