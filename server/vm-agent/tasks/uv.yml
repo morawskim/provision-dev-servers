@@ -1,0 +1,26 @@
+- name: Download uv
+  ansible.builtin.get_url:
+    url: "{{ uv.download_url }}"
+    dest: "/tmp/uv.tar.gz"
+    checksum: "sha256:{{ uv.sha256sum }}"
+- name: Extract uv
+  ansible.builtin.unarchive:
+    src: "/tmp/uv.tar.gz"
+    dest: "{{ uv.bin_directory }}"
+    remote_src: true
+    owner: "{{ uv.owner | default(omit) }}"
+    group: "{{ uv.group | default(omit) }}"
+    include:
+      - uv-x86_64-unknown-linux-gnu/uv
+      - uv-x86_64-unknown-linux-gnu/uvx
+    extra_opts:
+      - --strip-components=1
+- name: Ensure uv and uvx are executable
+  ansible.builtin.file:
+    path: "{{ uv.bin_directory }}/{{ item }}"
+    owner: "{{ uv.owner | default(omit) }}"
+    group: "{{ uv.group | default(omit) }}"
+    mode: "0755"
+  loop:
+    - uv
+    - uvx
